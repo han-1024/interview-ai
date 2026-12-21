@@ -11,11 +11,8 @@ import com.han.interview.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "01-用户与刷题打卡模块")
 @RestController
@@ -28,6 +25,8 @@ public class UserController {
         this.userService = userService;
     }
 
+
+
     @Operation(summary = "用户注册")
     @PostMapping("/register")
     public Result<Long> register(@Valid @RequestBody RegisterRequest request) {
@@ -38,6 +37,17 @@ public class UserController {
     @PostMapping("/login")
     public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
         return Result.success(userService.login(request));
+    }
+
+    @Operation(summary = "用户登出（jwt加入redis黑名单）")
+    @PostMapping("/logout")
+    public Result<Void> logout(@RequestHeader(value = "Authorization", required = false) String authorization){
+        if (StringUtils.hasText(authorization) && authorization.startsWith("Bearer ")){
+            String token = authorization.substring(7).trim();
+            userService.logout(token);
+        }
+
+        return Result.success();
     }
 
     @Operation(summary = "获取当前登录用户信息")

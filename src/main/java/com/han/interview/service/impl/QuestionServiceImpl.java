@@ -19,11 +19,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -160,6 +156,50 @@ public class QuestionServiceImpl implements QuestionService {
             }
         }
         return Collections.unmodifiableList(ordered);
+    }
+
+    @Override
+    public boolean toggleFavorite(long userid,long questionId) {
+        //根据ID查询题目
+        Question question = questionMapper.selectById(questionId);
+       if (question == null) {
+           throw new BusinessException(ErrorCode.NOT_FOUND,"题目不存在");
+       }
+       String key=RedisConstants.QUESTION_FAVORITE_KEY+userid;
+       String member=String.valueOf(questionId);
+        Long add = stringRedisTemplate.opsForSet().add(key,member);
+       if (add!=null && add>0){
+              //已经收藏过了，取消收
+               return true;
+       }
+       stringRedisTemplate.opsForSet().remove(key,member);
+       return false;
+
+
+    }
+
+    @Override
+    public Boolean checkFavorite(Long userId, long questionId) {
+        String key=RedisConstants.QUESTION_FAVORITE_KEY+userId;
+        String member=String.valueOf(questionId);
+        Boolean isIn = stringRedisTemplate.opsForSet().isMember(key, member);
+       return Boolean.TRUE.equals(isIn);
+    }
+
+    @Override
+    public List<QuestionVO> listMyFavorites(Long userId) {
+        String key=RedisConstants.QUESTION_FAVORITE_KEY+userId;
+        Set<String> members = stringRedisTemplate.opsForSet().members(key);
+        if (members == null || members.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> ids = members.stream()
+                .map(Long::valueOf)
+                .toList();
+
+        return questionMapper.selectBatchIds(ids).stream()
+                .map(QuestionVO::fromEntity)
+                .toList();
     }
 
     private void incrementHotScore(Long questionId) {

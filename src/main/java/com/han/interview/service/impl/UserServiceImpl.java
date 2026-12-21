@@ -21,6 +21,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -116,5 +117,22 @@ public class UserServiceImpl implements UserService {
             }
         }
         return new SignSummaryVO(yearMonth, streak, Boolean.TRUE.equals(signedToday));
+    }
+
+    @Override
+    public void logout(String token) {
+        if(!StringUtils.hasText(token)){
+            return;
+        }
+        long remainingSeconds = jwtUtils.getRemainingSeconds(token);
+        if (remainingSeconds>0){
+            stringRedisTemplate.opsForValue().set(
+                    RedisConstants.JWT_BLACKLIST_KEY+token,
+                    "1",
+                    remainingSeconds,
+                    TimeUnit.SECONDS
+            );
+        }
+
     }
 }

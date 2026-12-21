@@ -15,4 +15,10 @@ public interface QuestionService {
     QuestionVO getQuestionDetail(Long questionId);
 
     List<QuestionVO> listHotQuestions(int topN);
+
+    boolean toggleFavorite(long userId, long questionId);
+
+    Boolean checkFavorite(Long userId, long questionId);
+
+    List<QuestionVO> listMyFavorites(Long userId);
 }

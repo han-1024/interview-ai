@@ -1,11 +1,14 @@
 package com.han.interview.config;
 
 import com.han.interview.common.ErrorCode;
+import com.han.interview.common.RedisConstants;
 import com.han.interview.common.UserContext;
 import com.han.interview.common.exception.BusinessException;
 import com.han.interview.util.JwtUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -17,9 +20,11 @@ import org.springframework.web.servlet.HandlerInterceptor;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private final JwtUtils jwtUtils;
+    private final StringRedisTemplate stringRedisTemplate;
 
-    public AuthInterceptor(JwtUtils jwtUtils) {
+    public AuthInterceptor(JwtUtils jwtUtils,StringRedisTemplate stringRedisTemplate) {
         this.jwtUtils = jwtUtils;
+        this.stringRedisTemplate = stringRedisTemplate;
     }
 
     @Override
@@ -32,6 +37,10 @@ public class AuthInterceptor implements HandlerInterceptor {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         String token = authHeader.substring(7).trim();
+        // 检查 token 是否在黑名单中
+        if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(RedisConstants.JWT_BLACKLIST_KEY + token))){
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "登录凭证已被注销");
+        }
         try {
             Long userId = jwtUtils.parseUserId(token);
             UserContext.setUserId(userId);

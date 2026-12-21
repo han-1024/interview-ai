@@ -30,4 +30,9 @@ public final class RedisConstants {
 
     /** 用户每日 AI 面试已用配额: interview:quota:{yyyyMMdd}:uid:{uid} */
     public static final String INTERVIEW_DAILY_QUOTA_KEY = "interview:quota:";
+
+    public static final String JWT_BLACKLIST_KEY = "interview:jwt:blacklist:";
+
+
+    public static final String QUESTION_FAVORITE_KEY = "interview:question:favorite:uid:";
 }

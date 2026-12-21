@@ -47,4 +47,17 @@ public class JwtUtils {
                 .getPayload();
         return Long.valueOf(claims.getSubject());
     }
+    /**
+     * 计算token剩余时间
+     */
+    public long getRemainingSeconds(String token){
+        Claims claims = Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+        long diffMills = claims.getExpiration().getTime() - System.currentTimeMillis();
+        return Math.max(0L,diffMills/1000L);
+    }
+
 }

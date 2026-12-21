@@ -17,4 +17,6 @@ public interface UserService {
     SignSummaryVO signToday(Long userId);
 
     SignSummaryVO getSignSummary(Long userId);
+
+    void logout(String token);
 }
