@@ -9,8 +9,11 @@ import com.han.interview.common.RedisConstants;
 import com.han.interview.common.exception.BusinessException;
 import com.han.interview.mapper.QuestionBankMapper;
 import com.han.interview.mapper.QuestionMapper;
+import com.han.interview.mapper.UserMapper;
+import com.han.interview.model.dto.QuestionSaveRequest;
 import com.han.interview.model.entity.Question;
 import com.han.interview.model.entity.QuestionBank;
+import com.han.interview.model.entity.User;
 import com.han.interview.model.vo.QuestionVO;
 import com.han.interview.service.QuestionService;
 import org.redisson.api.RLock;
@@ -33,18 +36,23 @@ public class QuestionServiceImpl implements QuestionService {
     private final StringRedisTemplate stringRedisTemplate;
     private final RedissonClient redissonClient;
     private final ObjectMapper objectMapper;
+    private final UserMapper userMapper;
+
 
     public QuestionServiceImpl(
             QuestionBankMapper questionBankMapper,
             QuestionMapper questionMapper,
             StringRedisTemplate stringRedisTemplate,
             RedissonClient redissonClient,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            UserMapper userMapper) {
         this.questionBankMapper = questionBankMapper;
         this.questionMapper = questionMapper;
         this.stringRedisTemplate = stringRedisTemplate;
         this.redissonClient = redissonClient;
         this.objectMapper = objectMapper;
+        this.userMapper = userMapper;
+
     }
 
     @Override
@@ -200,6 +208,53 @@ public class QuestionServiceImpl implements QuestionService {
         return questionMapper.selectBatchIds(ids).stream()
                 .map(QuestionVO::fromEntity)
                 .toList();
+    }
+
+    @Override
+    public Long addQuestionRequest(long userId,QuestionSaveRequest request) {
+        checkAdmin(userId);
+        if(questionBankMapper.selectById(request.bankId())==null){
+            throw new BusinessException(ErrorCode.NOT_FOUND,"题库不存在");
+        }
+        Question question=new Question();
+        question.setBankId(request.bankId());
+        question.setTitle(request.title());
+        question.setContent(request.content());
+        question.setStandardAnswer(request.standardAnswer());
+        question.setDifficulty(request.difficulty()==null?2:request.difficulty());
+        question.setTags(request.tags());
+        question.setViewCount(0L);
+        questionMapper.insert(question);
+
+        return question.getId();
+    }
+
+    @Override
+    public void updateQuestionRequest(Long userId,Long id, QuestionSaveRequest request) {
+        checkAdmin(userId);
+        Question question = questionMapper.selectById(id);
+        if (question == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "题目不存在");
+        }
+        question.setBankId(request.bankId());
+        question.setTitle(request.title());
+        question.setContent(request.content());
+        question.setStandardAnswer(request.standardAnswer());
+        if (request.difficulty()!=null) {
+            question.setDifficulty( request.difficulty());
+        }
+        question.setTags(request.tags());
+        questionMapper.updateById(question);
+        //主动删除缓存
+         stringRedisTemplate.delete(RedisConstants.QUESTION_DETAIL_KEY+id);
+
+    }
+
+    private void checkAdmin(long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null || !"ADMIN".equals(user.getRole()) ) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "无权限操作");
+        }
     }
 
     private void incrementHotScore(Long questionId) {

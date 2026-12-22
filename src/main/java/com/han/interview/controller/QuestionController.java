@@ -3,11 +3,13 @@ package com.han.interview.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.han.interview.common.Result;
 import com.han.interview.common.UserContext;
+import com.han.interview.model.dto.QuestionSaveRequest;
 import com.han.interview.model.entity.QuestionBank;
 import com.han.interview.model.vo.QuestionVO;
 import com.han.interview.service.QuestionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +30,21 @@ public class QuestionController {
     public Result<List<QuestionBank>> listBanks() {
         return Result.success(questionService.listBanks());
     }
+
+    //新增面试题
+    @Operation(summary = "新增面试题")
+    @PostMapping("/admin/add")
+    public Result<Long> addQuestionRequest( @Valid @RequestBody QuestionSaveRequest request) {
+        return Result.success(questionService.addQuestionRequest(UserContext.getUserId(),request));
+    }
+    //修改面试题目
+    @Operation(summary = "修改面试题目")
+    @PutMapping("/admin/update/{id}")
+    public Result<Void> updateQuestionRequest(@PathVariable Long id,@Valid @RequestBody QuestionSaveRequest request){
+       questionService.updateQuestionRequest(UserContext.getUserId(),id,request);
+       return Result.success();
+    }
+
 
     //一键收藏 / 取消收藏题目
     @Operation(summary = "一键收藏 / 取消收藏题目")
